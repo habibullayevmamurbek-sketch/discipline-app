@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discipline</title>
+
+<style>
+:root {
+    --bg: #ba4949;
+    --card: #ffffff22;
+    --text: white;
+}
+
+body.dark {
+    --bg: #121212;
+    --card: #ffffff11;
+    --text: #eee;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui;
+    background: var(--bg);
+    color: var(--text);
+    text-align: center;
+}
+
+/* TOP */
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px;
+}
+
+/* CARD */
+.card {
+    margin: 20px auto;
+    padding: 20px;
+    width: 90%;
+    max-width: 400px;
+    background: var(--card);
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+}
+
+/* BUTTON */
+button {
+    padding: 10px 15px;
+    border-radius: 10px;
+    border: none;
+    margin: 5px;
+    cursor: pointer;
+}
+
+/* TABS */
+.tabs {
+    display: flex;
+}
+
+.tabs button {
+    flex: 1;
+    background: transparent;
+    color: var(--text);
+}
+
+.tabs .active {
+    background: white;
+    color: black;
+}
+
+/* TIMER */
+.timer {
+    font-size: 65px;
+    margin: 20px 0;
+}
+
+/* INPUT */
+input {
+    padding: 10px;
+    width: 80%;
+    margin: 5px;
+    border-radius: 8px;
+    border: none;
+}
+
+/* MOBILE */
+@media (max-width: 500px) {
+    .timer { font-size: 50px; }
+}
+
+.hidden { display: none; }
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <b>🎯 Discipline</b>
+    <div>
+        <button onclick="toggleTheme()">🌙</button>
+        <button onclick="logout()">⎋</button>
+    </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="card">
+    <h3>Login</h3>
+    <input id="user" placeholder="Login"><br>
+    <input id="pass" type="password" placeholder="Password"><br>
+    <button onclick="login()">Kirish</button>
+    <p id="error"></p>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+    <div class="card">
+        <div class="tabs">
+            <button onclick="setMode('work')" id="w" class="active">Pomodoro</button>
+            <button onclick="setMode('short')" id="s">Short</button>
+            <button onclick="setMode('long')" id="l">Long</button>
+        </div>
+
+        <div class="timer" id="timer">25:00</div>
+
+        <button onclick="start()">Start</button>
+        <button onclick="pause()">Pause</button>
+        <button onclick="reset()">Reset</button>
+    </div>
+
+    <div class="card">
+        <h3>📊 Statistika</h3>
+        <p>Bugun: <span id="today">0</span> pomodoro</p>
+    </div>
+
+    <div class="card">
+        <h3>🔔 Ovoz tanlash</h3>
+        <input type="file" accept="audio/*" onchange="loadSound(event)">
+    </div>
+
+</div>
+
+<audio id="alarm"></audio>
+
+<script>
+let time = 1500;
+let interval = null;
+let mode = 'work';
+
+// LOGIN (FIXED)
+function login() {
+    const username = document.getElementById("user").value.trim();
+    const password = document.getElementById("pass").value.trim();
+
+    if (username === "Robert" && password === "Schofield") {
+        localStorage.setItem("loggedIn", "true");
+        showApp();
+    } else {
+        document.getElementById("error").innerText = "Login yoki parol noto‘g‘ri!";
+    }
+}
+
+// LOGOUT
+function logout() {
+    localStorage.removeItem("loggedIn");
+    location.reload();
+}
+
+// CHECK LOGIN
+function checkLogin() {
+    if (localStorage.getItem("loggedIn") === "true") {
+        showApp();
+    }
+}
+
+// SHOW APP
+function showApp() {
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+}
+
+// TIMER
+function update() {
+    let m = Math.floor(time / 60);
+    let s = time % 60;
+    document.getElementById("timer").innerText =
+        `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+function start() {
+    if (interval) return;
+
+    interval = setInterval(() => {
+        if (time > 0) {
+            time--;
+            update();
+        } else {
+            clearInterval(interval);
+            interval = null;
+
+            playSound();
+
+            if (mode === 'work') addStat();
+
+            alert("Vaqt tugadi!");
+        }
+    }, 1000);
+}
+
+function pause() {
+    clearInterval(interval);
+    interval = null;
+}
+
+function reset() {
+    pause();
+    setMode(mode);
+}
+
+function setMode(m) {
+    mode = m;
+
+    document.querySelectorAll(".tabs button")
+        .forEach(b => b.classList.remove("active"));
+
+    if (m === 'work') {
+        time = 1500;
+        document.getElementById("w").classList.add("active");
+    }
+    if (m === 'short') {
+        time = 300;
+        document.getElementById("s").classList.add("active");
+    }
+    if (m === 'long') {
+        time = 900;
+        document.getElementById("l").classList.add("active");
+    }
+
+    update();
+}
+
+// THEME
+function toggleTheme() {
+    document.body.classList.toggle("dark");
+}
+
+// SOUND
+function loadSound(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const url = URL.createObjectURL(file);
+        document.getElementById("alarm").src = url;
+    }
+}
+
+function playSound() {
+    const audio = document.getElementById("alarm");
+    if (audio.src) audio.play();
+}
+
+// STAT
+function addStat() {
+    let today = new Date().toDateString();
+    let data = JSON.parse(localStorage.getItem("stats") || "{}");
+
+    if (!data[today]) data[today] = 0;
+    data[today]++;
+
+    localStorage.setItem("stats", JSON.stringify(data));
+    updateStat();
+}
+
+function updateStat() {
+    let today = new Date().toDateString();
+    let data = JSON.parse(localStorage.getItem("stats") || "{}");
+
+    document.getElementById("today").innerText = data[today] || 0;
+}
+
+// INIT
+checkLogin();
+update();
+updateStat();
+</script>
+
+</body>
+</html>
